@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"><title>Funiのあそびば</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="asobi.css"><link rel="stylesheet" href="eigo.css"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'"><meta name="theme-color" content="#2a2c66"><meta name="robots" content="noindex"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Funiのあそびば"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-180.png"><link rel="manifest" href="manifest.webmanifest"></head>
+<body>
+<i id="safe"></i><canvas id="c"></canvas>
+<main id="home">
+  <button class="poke" aria-label="Funi"></button>
+  <nav id="brain"><button id="today"><i class="sun"></i><span><b>きょうの あさ</b><small></small></span></button><button id="toall"><b>あたまの あそび</b><small>15こ ぜんぶ</small></button></nav>
+  <nav id="cards"><button data-g="puzzle"><b>まるぽん</b></button><button data-g="shoot"><b>ほしぽん</b></button><button data-g="race"><b>びゅーん</b></button></nav>
+  <footer><button id="toeng"><svg viewBox="0 0 48 30" aria-hidden="true"><path d="M4 26L14 4l10 22M8 18h12" /><path d="M31 4v22h7q7 0 7-6 0-5-6-5.500 5-1 5-5.500 0-5-6-5z"/></svg><b>えいごの へや</b><small></small></button><button id="snd" class="ic" aria-label="おと"></button></footer>
+</main>
+<section id="all" hidden><header><button class="ic back" aria-label="もどる"></button><h1>あたまの あそび</h1><button id="toadult">おうちの人へ</button></header><div id="tiles"></div></section>
+<section id="eng" hidden><header><button class="ic back" aria-label="もどる"></button><h1>えいごの へや</h1></header><div id="ein"></div></section>
+<section id="moshi" hidden></section>
+<section id="adult" hidden><header><button class="ic back" aria-label="もどる"></button><h1>おうちの人へ</h1></header><div id="note"></div></section>
+<section id="asobi" hidden></section>
+<canvas id="fx"></canvas>
+<button id="stop" class="ic" aria-label="とめる" hidden></button>
+<section id="menu" hidden><p id="mission" hidden></p><div class="big"><button id="again" aria-label="もういちど"><i></i><span>もういちど</span></button><button id="go" aria-label="つづける"><i></i><span>つづける</span></button><button id="out" aria-label="おうち"><i></i><span>おうち</span></button></div></section>
+<script src="funi.js"></script><script src="kotoba.js"></script><script src="drill.js"></script><script src="rules.js"></script><script src="sound.js"></script><script src="scene.js"></script><script src="puzzle.js"></script><script src="shoot.js"></script><script src="race.js"></script><script src="manabi.js"></script><script src="eigo-tane.js"></script><script src="eigo.js"></script><script src="eigo-play.js"></script><script src="koe-web.js"></script><script src="koe.js"></script><script src="asobi.js"></script><script src="eigo-asobi.js"></script><script src="moshi.js"></script><script src="main.js"></script>
+<script src="pwa.js"></script>
+</body></html>
