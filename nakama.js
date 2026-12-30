@@ -39,9 +39,8 @@ const Nakama = (() => {
     return null;
   }
   const waiting = (m, mornings) => IDS.some(id => m.own[id] ? form(lvOf(m.own[id].x).lv) > m.own[id].f : got(m, id, mornings) >= ALL[id].need);
-  /* その場所で次に会える子。日がわりで一か所だけ2ばい（英語は3日に1回まわってくる） */
+  /* その場所で次に会える子 */
   const ahead = (m, at, mornings) => { const id = IDS.filter(i => ALL[i].at === at && !m.own[i]).sort((a, b) => ALL[a].need - ALL[b].need)[0]; return id ? { id, n: Math.max(0, ALL[id].need - got(m, id, mornings)) } : null; };
-  const ROUND = ['eigo', 'byun', 'atama', 'eigo', 'maru', 'hoshi'], twice = day => ROUND[((day % 6) + 6) % 6];
   /* 連れている子のうち、一番早く姿が変わる子 */
   const nearest = m => m.party.map(id => { const l = lvOf(m.own[id].x).lv, u = UP.find(v => v > l); return u ? { id, lv: u, left: floor(u) - m.own[id].x } : null; }).filter(Boolean).sort((a, b) => a.left - b.left)[0] || null;
   const name = (id, f) => ALL[id].n[Math.min(2, f)];
@@ -146,6 +145,6 @@ const Nakama = (() => {
   }
   /* もやもや：まよった問題の数だけ、小さく重なる灰色の雲 */
   function moya(c, x, y, r, t, eye) { c.save(); c.translate(x, y + Math.sin(t * 1.4) * r * .06); c.scale(r / 110, r / 110); c.fillStyle = '#b9bdd6'; c.fill(P2('M-70 74C-124 72 -122 12 -84 4C-92 -48 -34 -76 -6 -44C24 -80 90 -60 84 -8C126 4 120 72 74 74Z')); c.strokeStyle = '#8287ad'; c.lineWidth = 9; c.lineCap = 'round'; c.stroke(P2('M-50 -14C-36 -34 -8 -22 -18 -4M30 -30C50 -40 66 -18 48 -8')); eye.eyes(c, 1.15, 0); c.restore(); }
-  return { ALL, IDS, PLACE, UP, TOP, ART, cost, floor, lvOf, form, fresh, feed, heart, got, next, waiting, ahead, twice, nearest, name, swap, fog, due, clear, keyOf, GAP, CAP, Body, moya };
+  return { ALL, IDS, PLACE, UP, TOP, ART, cost, floor, lvOf, form, fresh, feed, heart, got, next, waiting, ahead, nearest, name, swap, fog, due, clear, keyOf, GAP, CAP, Body, moya };
 })();
 if (typeof module !== 'undefined') module.exports = Nakama;

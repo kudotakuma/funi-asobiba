@@ -39,11 +39,13 @@ const Mori = (() => {
   }
   /* 入口の札に、そこで待っている子の影と残りを出す */
   function badges() {
-    const two = N.twice(Asobi.day()); document.querySelectorAll('#home [data-p]').forEach(b => { b.querySelectorAll('.nk-bd,.nk-x2').forEach(e => e.remove()); const p = b.dataset.p, a = N.ahead(keep.mon, p, keep.days); if (a && keep.mon.own.drop) { const e = el('nk-bd', '', 'span'); e.append(chip(a.id, 0, { flat: '#5a5f8c', px: 90 }), el('', p === 'asa' ? `あと<b>${a.n}</b>回` : `<i>♥</i>あと<b>${a.n}</b>`, 'span')); b.append(e); } if (p === two) b.append(el('nk-x2', 'きょう 2ばい', 'span')); });
+    document.querySelectorAll('#home [data-p]').forEach(b => { b.querySelectorAll('.nk-bd').forEach(e => e.remove()); const p = b.dataset.p, a = N.ahead(keep.mon, p, keep.days); if (a && keep.mon.own.drop) { const e = el('nk-bd', '', 'span'); e.append(chip(a.id, 0, { flat: '#5a5f8c', px: 90 }), el('', p === 'asa' ? `あと<b>${a.n}</b>回` : `<i>♥</i>あと<b>${a.n}</b>`, 'span')); b.append(e); } });
     const z = N.nearest(keep.mon), own = Object.keys(keep.mon.own).length; $('#tomon').replaceChildren(el('', 'なかま', 'b'), el('', `${own}／${N.IDS.length}`, 'small')); if (z) $('#tomon').append(el('nk-near', [chip(z.id, keep.mon.own[z.id].f, { px: 90 }), el('', `Lv ${z.lv}で へんしん`, 'span')], 'span'));
   }
+  /* さそいに来た仲間。i＝何番目の誘いか */
+  const guest = (i, px = 90) => { const P = keep.mon.party; return P.length ? chip(P[i % P.length], keep.mon.own[P[i % P.length]].f, { px }) : Asobi.chip('sun', { rest: 'j' }); };
   /* 一日の終わりに、あしたの楽しみを一つ */
-  function ato() { const d = Asobi.day() + 1, a = N.ahead(keep.mon, 'asa', keep.days), id = a && a.n ? a.id : null, fog = N.due(keep.miss, d).length; return `<i class="nk-ato"><b>あした</b>${id && a.n < 4 ? `あさを あと ${a.n}回で 新しい子に 会える` : fog ? `もやもや ${fog}もん。はらすと よく 育つ` : `「${N.PLACE[N.twice(d)]}」が 2ばい 育つ日`}</i>`; }
+  function ato() { const d = Asobi.day() + 1, a = N.ahead(keep.mon, 'asa', keep.days), id = a && a.n ? a.id : null, fog = N.due(keep.miss, d).length; return `<i class="nk-ato"><b>あした</b>${id && a.n < 4 ? `あさを あと ${a.n}回で 新しい子に 会える` : fog ? `もやもや ${fog}もん。はらすと よく 育つ` : 'なかまが また あそびに さそいに 来る'}</i>`; }
   const shut = () => { if ($('#card').hidden) return false; paint(); return true; };
   function step(dt) { for (const v of live) { if (Math.random() < dt * .35) v.b.face('j', .8).kick(-9); v.b.step(dt); v.draw(); } }
 
@@ -66,5 +68,5 @@ const Mori = (() => {
     if (!f.said && over()) { f.said = true; const a = N.ALL[f.ev.id]; $('#fest p').innerHTML = f.ev.k === 'get' ? `${f.ev.join ? 'いっしょに いくよ！' : '「なかま」の へやで 入れかえできるよ'}<br><b>${N.PLACE[a.at]}</b>で あそぶと 2ばい 育つ` : a.t; $('#fest').classList.add('on'); }
   }
   document.querySelector('#fest button').addEventListener('click', () => { Sound.wake(); Sound.fx.tap(); buzz(8); nextFest(); });
-  return { badges, ato, gain, along, beside, home, paint, open, shut, step, fest, nextFest, drawFest };
+  return { badges, guest, ato, gain, along, beside, home, paint, open, shut, step, fest, nextFest, drawFest };
 })();
