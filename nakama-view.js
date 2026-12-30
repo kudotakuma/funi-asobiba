@@ -16,21 +16,29 @@ const Mori = (() => {
   /* 絵の札。live に入れた物だけ毎回描き直す */
   function chip(id, f, o = {}) { const v = el('nk-mc', '', 'canvas'), b = new N.Body(id, f); v.width = v.height = o.px || 180; v.b = b; v.o = o; v.draw = () => { const c = v.getContext('2d'), k = v.width / 180; c.setTransform(k, 0, 0, k, 0, 0); c.clearRect(0, 0, 180, 180); b.draw(c, 90, 100, 58, { flat: o.flat, eyes: 1.1 }); }; v.draw(); if (o.live) live.push(v); return v; }
   function funi() { const v = el('nk-mc', '', 'canvas'), b = new Funi.Body('sun', 'n'); v.width = v.height = 180; v.b = b; v.draw = () => { const c = v.getContext('2d'); c.clearRect(0, 0, 180, 180); b.draw(c, 90, 98, 60, { eyes: 1.1 }); }; v.draw(); live.push(v); return v; }
+  const stones = () => Object.values(keep.brain).reduce((a, b) => a + (b.n || 0), 0), title = (id, f) => (f > 2 ? N.RANK[f] + 'の ' : '') + N.name(id, f);
   const btn = (cls, html, f) => { const b = el(cls, html, 'button'); b.addEventListener('click', e => { Sound.wake(); Sound.fx.tap(); buzz(8); f(e); }); return b; };
   const bar = id => { const l = lv(id); return `<i class="nk-mb" style="--p:${Math.round(l.part * 100)}%"></i>`; }, far = id => { const a = N.ALL[id], n = a.need - N.got(keep.mon, id, keep.days); return a.at === 'asa' ? `あと ${n}回` : `あと ${n}`; }, soon = id => !N.IDS.some(k => k !== id && !keep.mon.own[k] && N.ALL[k].at === N.ALL[id].at && N.ALL[k].need < N.ALL[id].need);
   function paint() {
-    live = []; const m = keep.mon, own = N.IDS.filter(id => m.own[id]).length; $('#moncount').textContent = `${own}／${N.IDS.length}`;
+    live = []; const m = keep.mon, own = N.IDS.filter(id => m.own[id]).length; const dex = N.dex(m), S = N.seeds(m, stones()), P = N.pairs(m), kids = Object.keys(m.own).filter(id => !N.isBase(id)).reverse(); $('#moncount').textContent = `ずかん ${dex}しゅるい`;
     const row = el('nk-team', [el('nk-nme', [funi(), el('nk-nnm', 'Funi')]), ...[0, 1, 2].map(i => { const id = m.party[i]; if (!id) return el('nk-nslot', '<span>あいてるよ</span>'); const b = btn('nk-nslot nk-has', '', () => open(id)); b.append(chip(id, m.own[id].f, { live: true }), el('nk-nnm', nm(id)), el('nk-nlv', `Lv ${lv(id).lv}${bar(id)}`)); return b; })]);
-    const grid = el('nk-ngrid', N.IDS.map(id => { const o = m.own[id], a = N.ALL[id], b = btn('nk-mt' + (o ? m.party.includes(id) ? ' nk-incl' : '' : ' nk-hid'), '', () => open(id)); b.dataset.id = id; b.append(chip(id, o ? o.f : 0, { flat: o ? '' : '#8d93b8', px: 120 }), el('nk-nnm', o ? nm(id) : N.PLACE[a.at]), el('nk-nlv', o ? `Lv ${lv(id).lv}` : soon(id) ? `♥ ${far(id)}` : '？？？')); return b; }));
+    const cell = id => { const o = m.own[id], a = N.info(id), b = btn('nk-mt' + (o ? m.party.includes(id) ? ' nk-incl' : '' : ' nk-hid'), '', () => open(id)); b.dataset.id = id; b.append(chip(id, o ? o.f : 0, { flat: o ? '' : '#8d93b8', px: 120 }), el('nk-nnm', o ? nm(id) : N.PLACE[a.at]), el('nk-nlv', o ? `Lv ${lv(id).lv}` : soon(id) ? `♥ ${far(id)}` : '？？？')); return b; };
+    const can = S > 0 && P.length, seed = btn('nk-seed' + (can ? ' on' : ''), `<b>${N.adults(m).length < 2 ? 'ふたりの こ' : can ? 'あたらしい子が 生まれるよ！' : P.length ? 'つぎの たねまで' : 'ふたりの こ'}</b><span>${N.adults(m).length < 2 ? 'Lv 9の 子が 2人 そろうと、新しい子が 生まれる' : can ? `たね ${S}こ・ふたりを えらぼう` : P.length ? `石 あと ${40 - stones() % 40}こ` : 'もっと 育てると、くみあわせが ふえる'}</span>`, () => can && mate());
+    const more = 10 - dex % 10, grid = el('nk-room', [seed, el('nk-nhd', `はじめの なかま ${own}／${N.IDS.length}`), el('nk-ngrid', N.IDS.map(cell)), ...kids.length ? [el('nk-nhd', `ふたりの こ ${kids.length}`), el('nk-ngrid', kids.map(cell))] : [], el('nk-nft', `ずかんが あと ${more}しゅるい ふえると、たねを 1こ もらえる`)]);
     $('#monin').replaceChildren(el('nk-tbox', [el('nk-nhd', 'つれていく なかま'), row]), grid); $('#card').hidden = true;
+  }
+  /* ふたりを えらぶ。まだ生まれていない組だけ えらべる */
+  function mate(a) {
+    const m = keep.mon, P = N.pairs(m), box = $('#card'), pick = a ? N.IDS.filter(b => P.includes(a + '+' + b)) : N.adults(m).filter(x => P.some(p => p.startsWith(x + '+'))), row = pick.map(id => { const b = btn('nk-fo', '', () => { if (!a) return mate(id); const ev = N.born(m, a + '+' + id, stones()); if (ev) { store.put(keep); fest('mons', ev); } }); b.append(chip(id, m.own[id].f, { px: 120 }), el('nk-fl', nm(id))); return b; });
+    box.replaceChildren(el('nk-ci', [el('nk-cn', a ? 'だれの 色に する？' : 'だれの 体に する？'), el('nk-ct', a ? `${nm(a)}の 体に、えらんだ子の 色が つくよ` : 'ひとり目を えらぼう'), el('nk-nforms nk-pick nk-wrap', row), el('nk-cb', [btn('mini gray', a ? 'もどる' : 'とじる', () => a ? mate() : paint())])])); box.hidden = false;
   }
   /* 一人の札。会っていない子は、影と会い方だけ */
   function open(id, ask) {
-    const m = keep.mon, o = m.own[id], a = N.ALL[id], box = $('#card'), inn = el('nk-ci'), close = btn('mini gray', 'とじる', paint), like = `${N.PLACE[a.at]}`; live = live.filter(v => !v.big);
+    const m = keep.mon, o = m.own[id], a = N.info(id), box = $('#card'), inn = el('nk-ci'), close = btn('mini gray', 'とじる', paint), like = `${N.PLACE[a.at]}`; live = live.filter(v => !v.big);
     if (!o) { inn.append(chip(id, 0, { flat: '#8d93b8', px: 300 }), el('nk-cn', 'だれかな？'), el('nk-ct', !soon(id) ? `「${like}」の どこかに いるよ。<br>ほかの 子に 会ったら わかるよ` : a.at === 'asa' ? `「きょうの あさ」を ${far(id)} やると 会えるよ` : `「${like}」で ♥を ${far(id)}こ あつめると 会えるよ`), el('nk-cb', [close])); }
     else {
-      const l = lv(id), big = chip(id, o.f, { px: 300, live: true }); big.big = true; const forms = el('nk-nforms', [0, 1, 2, 3].map(f => { const open = f <= o.f; return el('nk-fo' + (f === o.f ? ' nk-cur' : ''), [chip(id, f, { flat: open ? '' : '#b9bdd6', px: 120 }), el('nk-fl', f ? `Lv ${N.UP[f - 1]}` : 'はじめ')]); })), on = m.party.includes(id), done = f => { if (f()) { store.put(keep); Sound.fx.chain(1); paint(); } };
-      inn.append(big, el('nk-cn', (o.f > 2 ? 'きらきらの ' : '') + nm(id)), el('nk-cl', `Lv ${l.lv}${bar(id)}`), forms, el('nk-ct', `すきな ところ <b>${like}</b>（そこでは 2ばい 育つ）<br>${a.t}`));
+      const l = lv(id), big = chip(id, o.f, { px: 300, live: true }); big.big = true; const forms = el('nk-nforms nk-wrap', [0, 1, 2, 3, 4, 5, 6, 7, 8].map(f => { const open = f <= o.f; return el('nk-fo' + (f === o.f ? ' nk-cur' : ''), [chip(id, f, { flat: open ? '' : '#b9bdd6', px: 120 }), el('nk-fl', f ? `Lv ${N.UP[f - 1]}` : 'はじめ')]); })), on = m.party.includes(id), done = f => { if (f()) { store.put(keep); Sound.fx.chain(1); paint(); } };
+      inn.append(big, el('nk-cn', title(id, o.f)), el('nk-cl', `Lv ${l.lv}${bar(id)}`), forms, el('nk-ct', `すきな ところ <b>${like}</b>（そこでは 2ばい 育つ）<br>${a.t}`));
       if (ask) inn.append(el('nk-ct', '<b>だれと かわる？</b>'), el('nk-nforms nk-pick', m.party.map(p => { const b = btn('nk-fo', '', () => done(() => N.swap(m, id, p))); b.append(chip(p, m.own[p].f, { px: 120 }), el('nk-fl', nm(p))); return b; })), el('nk-cb', [close]));
       else inn.append(el('nk-cb', [close, ...on ? m.party.length > 1 ? [btn('mini', 'おるすばん', () => done(() => N.swap(m, id)))] : [] : [btn('mini', 'つれていく', () => m.party.length < 3 ? done(() => N.swap(m, id)) : open(id, true))]]));
       big.b.face('j', 1.4).kick(-12);
@@ -40,7 +48,7 @@ const Mori = (() => {
   /* 入口の札に、そこで待っている子の影と残りを出す */
   function badges() {
     document.querySelectorAll('#home [data-p]').forEach(b => { b.querySelectorAll('.nk-bd').forEach(e => e.remove()); const p = b.dataset.p, a = N.ahead(keep.mon, p, keep.days); if (a && keep.mon.own.drop) { const e = el('nk-bd', '', 'span'); e.append(chip(a.id, 0, { flat: '#5a5f8c', px: 90 }), el('', p === 'asa' ? `あと<b>${a.n}</b>回` : `<i>♥</i>あと<b>${a.n}</b>`, 'span')); b.append(e); } });
-    const z = N.nearest(keep.mon), own = Object.keys(keep.mon.own).length; $('#tomon').replaceChildren(el('', 'なかま', 'b'), el('', `${own}／${N.IDS.length}`, 'small')); if (z) $('#tomon').append(el('nk-near', [chip(z.id, keep.mon.own[z.id].f, { px: 90 }), el('', `Lv ${z.lv}で <s>へんしん</s>`, 'span')], 'span'));
+    const z = N.nearest(keep.mon); $('#tomon').replaceChildren(el('', 'なかま', 'b'), el('', `${N.dex(keep.mon)}しゅ`, 'small')); if (N.seeds(keep.mon, stones()) && N.pairs(keep.mon).length) $('#tomon').append(el('nk-near nk-egg', el('', '新しい子が 生まれる！', 'span'), 'span')); else if (z) $('#tomon').append(el('nk-near', [chip(z.id, keep.mon.own[z.id].f, { px: 90 }), el('', `Lv ${z.lv}で <s>へんしん</s>`, 'span')], 'span'));
   }
   /* さそいに来た仲間。i＝何番目の誘いか */
   const guest = (i, px = 90) => { const P = keep.mon.party; return P.length ? chip(P[i % P.length], keep.mon.own[P[i % P.length]].f, { px }) : Asobi.chip('sun', { rest: 'j' }); };
@@ -50,7 +58,7 @@ const Mori = (() => {
   function step(dt) { for (const v of live) { if (Math.random() < dt * .35) v.b.face('j', .8).kick(-9); v.b.step(dt); v.draw(); } }
 
   /* 会った時・姿が変わる時の場面。わけの分からない くじは無く、全部 自分の遊びの結果 */
-  function fest(back) { const ev = N.next(keep.mon, keep.days); if (!ev) return show(back); store.put(keep); Sound.play(''); Scene.clear(); const a = new N.Body(ev.id, ev.from || 0), b = ev.k === 'evo' ? new N.Body(ev.id, ev.to, 'j') : a; F = { ev, back, t: 0, a, b, said: false, me: new Funi.Body('sun', 'n') }; show('fest'); $('#fest').classList.remove('on'); }
+  function fest(back, given) { const ev = given || N.next(keep.mon, keep.days); if (!ev) return show(back); store.put(keep); Sound.play(''); Scene.clear(); const a = new N.Body(ev.id, ev.from || 0), b = ev.k === 'evo' ? new N.Body(ev.id, ev.to, 'j') : a; F = { ev, back, t: 0, a, b, said: false, me: new Funi.Body('sun', 'n') }; show('fest'); $('#fest').classList.remove('on'); }
   const BEAT = 2.7, over = () => F.t > (F.ev.k === 'evo' ? BEAT + .5 : 1.5);
   function nextFest() { if (!F) return; if (!over()) { F.t = F.ev.k === 'evo' ? Math.max(F.t, BEAT - .05) : Math.max(F.t, 1.2); return; } const back = F.back; if (N.waiting(keep.mon, keep.days)) return fest(back); F = null; show(back); }
   function drawFest(dt) {
@@ -64,8 +72,8 @@ const Mori = (() => {
       else { if (hit(BEAT)) { f.b.kick(-24); f.me.face('j').kick(-14); Sound.fx.win(); buzz(120); for (let i = 0; i < 4; i++) Scene.burst(x + (i - 1.5) * R * .6, y, Object.values(Funi.COLOR)[i], 12, 340, 11); } f.b.draw(c, x, y - Math.abs(Math.sin((u - BEAT) * 4)) * R * .2 * Math.exp(-(u - BEAT) * .5), R); const w = 1 - (u - BEAT) / .35; if (w > 0) { c.fillStyle = `rgba(255,255,255,${w})`; c.fillRect(0, 0, W, H); } }
     } else { const e = Math.min(1, u / 1.1), xx = x + (1 - e) * (W / 2 + R * 1.3), hop = e < 1 ? Math.abs(Math.sin(e * 12)) * R * .4 : Math.abs(Math.sin((u - 1.1) * 4)) * R * .2 * Math.exp(-(u - 1.1) * .6); f.a.draw(c, xx, y - hop, R); if (hit(1.1)) { f.a.face('j', 99).kick(-14); f.me.face('j').kick(-14); Sound.fx.win(); buzz(80); for (let i = 0; i < 3; i++) Scene.burst(x + (i - 1) * R, y - R * .4, ['#ff86b0', '#ffd91f', '#7cc8ff'][i], 11, 300, 10); } if (u > 1.1 && u < 3) { const h = (u * 2) % 1; Scene.heart(c, (x + mx) / 2, y + R * .3 - h * R * .5, 13, true); } }
     Scene.draw(c); const nmA = N.name(f.ev.id, f.ev.from || 0), nmB = N.name(f.ev.id, f.ev.to || 0), big = Math.min(38, W / 11), ty = Math.max(46, y - R * 1.95), fit = (s, yy, z, col) => { c.font = `900 ${z}px system-ui`; const w = c.measureText(s).width; Scene.text(c, s, x, yy, w > W - 36 ? z * (W - 36) / w : z, col); };
-    if (evo && u > .4 && u < BEAT) fit(`${nmA}が ひかりだした！`, ty + big * .5, big * .8, '#fff'); if (evo && u > BEAT + .15) { fit(f.ev.to > 2 ? 'きらきらに なった！' : `${nmA}が`, ty, big * .66, '#fff'); fit(f.ev.to > 2 ? nmB : `${nmB}に なった！`, ty + big * 1.05, big, '#ffd91f'); } if (!evo && u > 1.15) { fit(`${nmB}が`, ty, big, '#ffd91f'); fit('なかまに なった！', ty + big * 1.05, big * .8, '#fff'); }
-    if (!f.said && over()) { f.said = true; const a = N.ALL[f.ev.id]; $('#fest p').innerHTML = f.ev.k === 'get' ? `${f.ev.join ? 'いっしょに いくよ！' : '「なかま」の へやで 入れかえできるよ'}<br><b>${N.PLACE[a.at]}</b>で あそぶと 2ばい 育つ` : a.t; $('#fest').classList.add('on'); }
+    if (evo && u > .4 && u < BEAT) fit(`${nmA}が ひかりだした！`, ty + big * .5, big * .8, '#fff'); if (evo && u > BEAT + .15) { fit(f.ev.to > 2 ? `${N.RANK[f.ev.to]}に なった！` : `${nmA}が`, ty, big * .66, '#fff'); fit(f.ev.to > 2 ? nmB : `${nmB}に なった！`, ty + big * 1.05, big, '#ffd91f'); } if (!evo && u > 1.15) { fit(`${nmB}が`, ty, big, '#ffd91f'); fit(f.ev.two ? '生まれた！' : 'なかまに なった！', ty + big * 1.05, big * .8, '#fff'); }
+    if (!f.said && over()) { f.said = true; const a = N.info(f.ev.id); $('#fest p').innerHTML = f.ev.k === 'get' ? `${f.ev.join ? 'いっしょに いくよ！' : '「なかま」の へやで 入れかえできるよ'}<br><b>${N.PLACE[a.at]}</b>で あそぶと 2ばい 育つ` : a.t; $('#fest').classList.add('on'); }
   }
   document.querySelector('#fest button').addEventListener('click', () => { Sound.wake(); Sound.fx.tap(); buzz(8); nextFest(); });
   return { badges, guest, ato, gain, along, beside, home, paint, open, shut, step, fest, nextFest, drawFest };

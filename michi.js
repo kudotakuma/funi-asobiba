@@ -17,11 +17,13 @@ var Michi = (() => {
   const want = x => Math.max(-1.2, Math.min(1.2, x.gap)) + x.rest * .4; /* 苦手でも 毎日は さそわない。間が空いた力が必ず回ってくる */
   /* 力の中から一つ。しばらく触っていない物・段が低い物から。断られた物は後ろへ回し、同じ力の別の遊びにする */
   const choose = (x, brain, day, skip) => [...x.g].map((id, i) => { const s = st(brain, id, x.goal === 'en'), r = Math.min(FAR, s.day ? day - s.day : FAR); return [id, r * .3 + (x.plan - s.lv) * .5 - (skip[id] || 0) * 2.5 - (r < 1 ? 4 : 0) + ((day * 7 + i * 5) % 11) * .02]; }).sort((a, b) => b[1] - a[1])[0][0];
-  /* きょうの おさそい三つ：受験の力・英語の力・すきなゲーム（英語がおくれている日と一日おきに、英語版） */
+  /* 棚に並ぶ全部の遊び。どれも同じ扱い。三つのゲームには英語版もある */
+  const SHELF = [...IDS.filter(p => POWER[p].goal === 'ju').flatMap(p => [...POWER[p].g, ...({ kazu: ['puzzle'], suji: ['shoot'], shirabe: ['race'] }[p] || [])]), ...IDS.filter(p => POWER[p].goal === 'en').flatMap(p => POWER[p].g)];
+  /* きょうの おさそい三つ：受験の力・英語の力・その子が自分で よく選ぶ遊び（まだ分からない時は、全部の遊びを順ぐりに）。英語版のある物は、英語がおくれている日と一日おきに英語版 */
   function invite({ brain, day, voice, plays = {}, skip = {} }, E) {
     const all = powers(brain, day, voice, E).filter(x => x.open), top = goal => all.filter(x => x.goal === goal).sort((a, b) => want(b) - want(a))[0], ju = top('ju'), en = top('en'), late = Math.max(0, ...all.filter(x => x.goal === 'en').map(x => x.gap)) > .8;
-    const turn = FAV[day % 3], best = [...FAV].sort((a, b) => (plays[b] || 0) - (skip[b] || 0) * 4 - (plays[a] || 0) + (skip[a] || 0) * 4 || (b === turn) - (a === turn))[0], out = [{ p: ju.p, id: choose(ju, brain, day, skip) }]; if (en) out.push({ p: en.p, id: choose(en, brain, day, skip) });
-    out.push({ p: 'fav', id: best, en: late || day % 2 === 0 }); return out.map(x => ({ ...x, done: false }));
+    const out = [{ p: ju.p, id: choose(ju, brain, day, skip) }]; if (en) out.push({ p: en.p, id: choose(en, brain, day, skip) });
+    const N = SHELF.length, pool = SHELF.filter(id => !out.some(x => x.id === id) && (voice || !['heya', 'omise'].includes(id))), turn = id => (SHELF.indexOf(id) * 7 + day * 5) % N, val = id => (plays[id] || 0) - (skip[id] || 0) * 4, best = pool.sort((a, b) => val(b) - val(a) || turn(a) - turn(b))[0]; out.push({ p: 'fav', id: best, en: FAV.includes(best) && (late || day % 2 === 0) }); return out.map(x => ({ ...x, done: false }));
   }
   /* 日が変わった時：やった物は断りを消し、遊んだ日に残した物は断りを一つ足す */
   function turnover(old, skip) { const s = { ...skip }; if (old && old.list.some(x => x.done)) old.list.forEach(x => { s[x.id] = x.done ? 0 : Math.min(3, (s[x.id] || 0) + 1); }); return s; }
@@ -35,6 +37,6 @@ var Michi = (() => {
   const next = (brain, day, voice, E, goal) => powers(brain, day, voice, E).filter(x => x.open && x.goal === goal).sort((a, b) => want(b) - want(a));
   /* きょうの じゅけん：のびどきの力を2問、ほかの力を3問 */
   function juken(brain, day, E) { const L = next(brain, day, true, E, 'ju'), a = L.map(x => choose(x, brain, day, {})), again = L[0].g.find(id => id !== a[0]) || a[0]; return [a[0], a[1], again, a[2], a[3]]; }
-  return { ACT, STEPS, stones, tower, climb, next, choose, juken, POWER, IDS, FAV, plan, powers, invite, turnover, weak };
+  return { SHELF, ACT, STEPS, stones, tower, climb, next, choose, juken, POWER, IDS, FAV, plan, powers, invite, turnover, weak };
 })();
 if (typeof module !== 'undefined') module.exports = Michi;

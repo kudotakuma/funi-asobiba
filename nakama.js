@@ -24,26 +24,35 @@ const Nakama = (() => {
     ryu: { at: 'asa', need: 16, n: ['ちびりゅう', 'つばさりゅう', 'そらのりゅう'], t: 'りゅうは、いろいろな 国の むかし話に 出てくる。' },
     kinoko: { at: 'atama', need: 80, n: ['ちびきのこ', 'かさひろ', 'きのこのもり'], t: 'きのこは 木でも 草でもなく、「きん」の なかま。' },
   };
-  const IDS = Object.keys(ALL), UP = [4, 9, 16], TOP = 30;
+  const IDS = Object.keys(ALL), UP = [4, 9, 16, 22, 28, 35, 42, 50], TOP = 99;
+  /* 姿が3つ出そろった後の くらい。4つ目から、同じ子が かざりと色を ふやしていく */
+  const RANK = ['', '', '', 'きらきら', 'にじいろ', 'ほしぞら', 'おうさま', 'つばさ', 'でんせつ'];
+  /* ふたりの こ：'a+b'＝a の体に b の色。b が頭に小さく のる。16×15＝240とおり */
+  const combo = {}, isBase = id => !!ALL[id], info = id => { if (ALL[id]) return ALL[id]; if (combo[id]) return combo[id]; const [a, b] = id.split('+').map(k => ALL[k]); return combo[id] = { at: b.at, need: 0, n: a.n.map(x => `${b.n[0]}の ${x}`), t: `${a.n[0]}と ${b.n[0]}から 生まれた子。`, two: id.split('+') }; };
   /* 育ちの決まり。x＝たまった育ち。はじめは すぐ上がり、だんだん ゆっくりになる */
   const cost = l => 6 + 2 * l + Math.max(0, l - 8) * 6, floor = l => { let s = 0; for (let i = 1; i < l; i++) s += cost(i); return s; };
   const lvOf = x => { let l = 1; while (l < TOP && x >= cost(l)) { x -= cost(l); l++; } return { lv: l, part: l === TOP ? 1 : x / cost(l), left: l === TOP ? 0 : cost(l) - x }; };
   const form = lv => UP.filter(u => lv >= u).length, fresh = () => ({ own: {}, party: [], heart: {} });
   /* 連れている子が育つ。好きな所では2倍。どの子が何レベルになったかを返す */
-  function feed(m, spots, n) { const out = []; for (const id of m.party) { const o = m.own[id], a = lvOf(o.x).lv; o.x += n * (spots.includes(ALL[id].at) ? 2 : 1); const b = lvOf(o.x).lv; out.push({ id, n: n * (spots.includes(ALL[id].at) ? 2 : 1), lv: b, up: b > a }); } return out; }
+  function feed(m, spots, n) { const out = []; for (const id of m.party) { const o = m.own[id], a = lvOf(o.x).lv; o.x += n * (spots.includes(info(id).at) ? 2 : 1); const b = lvOf(o.x).lv; out.push({ id, n: n * (spots.includes(info(id).at) ? 2 : 1), lv: b, up: b > a }); } return out; }
   const heart = (m, at, n) => { m.heart[at] = (m.heart[at] || 0) + n; }, got = (m, id, mornings) => ALL[id].at === 'asa' ? mornings : m.heart[ALL[id].at] || 0;
   /* まだ見せていない出来事を一つ取り出す：新しい仲間が先、次に姿の変わり目。取り出した時に記録へ書く */
   function next(m, mornings) {
     for (const id of IDS) if (!m.own[id] && got(m, id, mornings) >= ALL[id].need) { m.own[id] = { x: id === 'drop' ? floor(2) : 0, f: 0 }; const join = m.party.length < 3; if (join) m.party.push(id); return { k: 'get', id, join }; }
-    for (const id of [...m.party, ...IDS.filter(i => !m.party.includes(i))]) { const o = m.own[id]; if (o && form(lvOf(o.x).lv) > o.f) { o.f++; return { k: 'evo', id, from: o.f - 1, to: o.f }; } }
+    for (const id of [...m.party, ...Object.keys(m.own).filter(i => !m.party.includes(i))]) { const o = m.own[id]; if (o && form(lvOf(o.x).lv) > o.f) { o.f++; return { k: 'evo', id, from: o.f - 1, to: o.f }; } }
     return null;
   }
-  const waiting = (m, mornings) => IDS.some(id => m.own[id] ? form(lvOf(m.own[id].x).lv) > m.own[id].f : got(m, id, mornings) >= ALL[id].need);
+  const waiting = (m, mornings) => IDS.some(id => !m.own[id] && got(m, id, mornings) >= ALL[id].need) || Object.values(m.own).some(o => form(lvOf(o.x).lv) > o.f);
   /* その場所で次に会える子 */
   const ahead = (m, at, mornings) => { const id = IDS.filter(i => ALL[i].at === at && !m.own[i]).sort((a, b) => ALL[a].need - ALL[b].need)[0]; return id ? { id, n: Math.max(0, ALL[id].need - got(m, id, mornings)) } : null; };
   /* 連れている子のうち、一番早く姿が変わる子 */
   const nearest = m => m.party.map(id => { const l = lvOf(m.own[id].x).lv, u = UP.find(v => v > l); return u ? { id, lv: u, left: floor(u) - m.own[id].x } : null; }).filter(Boolean).sort((a, b) => a.left - b.left)[0] || null;
-  const name = (id, f) => ALL[id].n[Math.min(2, f)];
+  const name = (id, f) => info(id).n[Math.min(2, f)];
+  /* 図鑑：見た姿の数。たね：石40こごとに一つ、図鑑10しゅるいごとに一つ。使った分だけ引く。もらえる数は減らない */
+  const dex = m => Object.values(m.own).reduce((a, o) => a + o.f + 1, 0), seeds = (m, stones) => Math.max(0, Math.floor(stones / 40) + Math.floor(dex(m) / 10) - (m.used || 0));
+  /* 親になれるのは、3つ目の姿（Lv 9）まで育った はじめの16組 */
+  const adults = m => IDS.filter(id => m.own[id] && m.own[id].f >= 2), pairs = m => { const A = adults(m); return A.flatMap(a => A.filter(b => b !== a && !m.own[a + '+' + b]).map(b => a + '+' + b)); };
+  function born(m, id, stones) { if (seeds(m, stones) < 1 || !pairs(m).includes(id)) return null; m.used = (m.used || 0) + 1; m.own[id] = { x: 0, f: 0 }; const join = m.party.length < 3; if (join) m.party.push(id); return { k: 'get', id, join, two: true }; }
   /* 出し入れ。いっぱいの時は out と入れかわる。最後の一人は残す */
   function swap(m, id, out) { const i = m.party.indexOf(id); if (!m.own[id]) return false; if (i >= 0) { if (m.party.length < 2) return false; m.party.splice(i, 1); return true; } if (m.party.length < 3) { m.party.push(id); return true; } const j = m.party.indexOf(out); if (j < 0) return false; m.party[j] = id; return true; }
 
@@ -131,20 +140,30 @@ const Nakama = (() => {
   /* きらきら：同じ形のまま、色の輪を回す（Safari では canvas の filter が使えないので、色を計算する） */
   const turned = new Map(); function turn(c, deg) { if (!deg || c[0] !== '#') return c; const k = c + deg; if (turned.has(k)) return turned.get(k); const h = c.length === 4 ? c.replace(/([^#])/g, '$1$1') : c, [r, g, b] = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255), M = Math.max(r, g, b), m = Math.min(r, g, b), d = M - m, L = (M + m) / 2; let H = d ? M === r ? (g - b) / d % 6 : M === g ? (b - r) / d + 2 : (r - g) / d + 4 : 0; const s = d ? d / (1 - Math.abs(2 * L - 1)) : 0, o = L > .97 || L < .12 ? c : `hsl(${Math.round(H * 60 + deg + 360) % 360} ${Math.round(s * 100)}% ${Math.round(L * 100)}%)`; turned.set(k, o); return o; }
   const SHIFT = { drop: 65, kumo: 0, saku: -70, yuki: 110, sakana: 150, hoshi: 170, tori: 200, ishi: 90, yama: 160, hi: 210, leaf: -75, tsuki: 150, kami: 60, mushi: 170, ryu: 175, kinoko: 215 }, SIZE = [.8, .84, .8, .8];
+  const HUE = { drop: 205, kumo: 320, saku: 335, yuki: 190, sakana: 225, hoshi: 52, tori: 38, ishi: 255, yama: 262, hi: 14, leaf: 145, tsuki: 60, kami: 285, mushi: 95, ryu: 168, kinoko: 6 };
+  /* くらいの かざり。後ろ（にじ・星空・つばさ）と 前（かんむり） */
+  function aura(c, x, y, r, f, t) {
+    c.save(); c.translate(x, y); c.lineCap = 'round'; if (f === 8) { c.rotate(t * .3); c.fillStyle = 'rgba(255,217,31,.5)'; for (let i = 0; i < 10; i++) { c.rotate(.6283); c.beginPath(); c.moveTo(-r * .1, 0); c.lineTo(r * .1, 0); c.lineTo(r * .26, -r * 1.55); c.lineTo(-r * .26, -r * 1.55); c.fill(); } c.rotate(-t * .3); }
+    if (f === 4 || f === 8) ['#ff5d5d', '#ffb400', '#ffe95c', '#4fd08a', '#4aa8ff', '#a06be8'].forEach((v, i) => { c.strokeStyle = v; c.lineWidth = r * .1; c.beginPath(); c.arc(0, r * .35, r * (1.45 - i * .1), Math.PI, 0); c.stroke(); });
+    if (f === 5) { c.fillStyle = 'rgba(28,30,92,.78)'; c.beginPath(); c.arc(0, 0, r * 1.32, 0, 7); c.fill(); for (let i = 0; i < 14; i++) { const a = i * 2.4 + t * .12, q = r * (.75 + i * .618 % .5); c.fillStyle = i % 3 ? '#fff' : '#ffe95c'; c.beginPath(); c.arc(Math.cos(a) * q, Math.sin(a) * q, r * (.025 + .025 * (1 + Math.sin(t * 3 + i))), 0, 7); c.fill(); } }
+    if (f === 7 || f === 8) { const w = Math.sin(t * 5) * .14; for (const s of [-1, 1]) { c.save(); c.scale(s, 1); c.rotate(w); c.fillStyle = '#fff'; c.strokeStyle = '#bcd6ff'; c.lineWidth = r * .03; for (const [a, l] of [[-.75, 1.62], [-.4, 1.5], [-.05, 1.28]]) { c.save(); c.rotate(a); c.beginPath(); c.ellipse(r * l * .55, 0, r * l * .48, r * .2, 0, 0, 7); c.fill(); c.stroke(); c.restore(); } c.restore(); } } c.restore();
+  }
+  function crown(c, x, y, r, f, t) { if (f !== 6 && f !== 8) return; c.save(); c.translate(x, y - r * 1.02 + Math.sin(t * 2.2) * r * .04); c.lineJoin = 'round'; c.fillStyle = '#ffd91f'; c.strokeStyle = '#c98a00'; c.lineWidth = r * .05; c.beginPath(); [[-.42, .2], [-.5, -.28], [-.22, -.04], [0, -.42], [.22, -.04], [.5, -.28], [.42, .2]].forEach(([a, b]) => c.lineTo(a * r, b * r)); c.closePath(); c.fill(); c.stroke(); for (const [a, v] of [[-.22, '#ff5d5d'], [0, '#4aa8ff'], [.22, '#4fd08a']]) { c.fillStyle = v; c.beginPath(); c.arc(a * r, r * .08, r * .06, 0, 7); c.fill(); } c.restore(); }
   class Body extends F.Body {
     constructor(id, f = 0, rest = 'n') { super('sun', rest); this.id = id; this.f = f; }
     /* o：flat＝影絵の色、eyes＝目の倍率、rot、spin＝横に回った向き（-1〜1） */
-    draw(c, x, y, r, o = {}) {
-      const k = r / 110 * SIZE[this.f] * (o.even ? 1 : [.92, 1, 1.12, 1.12][this.f]), q = Math.max(-2.2, Math.min(2.2, this.sq[0])), kira = this.f === 3 && !o.flat, deg = this.f === 3 ? SHIFT[this.id] : 0; c.save(); c.translate(x, y); if (kira) { const g = c.createRadialGradient(0, 0, r * .3, 0, 0, r * 1.5); g.addColorStop(0, 'rgba(255,244,170,.75)'); g.addColorStop(1, 'rgba(255,244,170,0)'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, r * 1.5, 0, 7); c.fill(); }
+    draw(c, x, y, r, o = {}) { const f = this.f, fx = f > 3 && !o.flat, T = this.t; if (fx) aura(c, x, y, r, f, T); this.paint(c, x, y, r, o); if (fx) crown(c, x, y, r, f, T); const two = info(this.id).two; if (two) { const b = this.kid || (this.kid = new Body(two[1])), q = r * .36; b.paint(c, x + r * (f === 6 || f === 8 ? .72 : .5), y - r * (f > 1 ? .98 : .9) + this.sq[0] * r * .1, q, { flat: o.flat, eyes: 1.5, even: true }); } }
+    paint(c, x, y, r, o = {}) {
+      const k = r / 110 * SIZE[Math.min(3, this.f)] * (o.even ? 1 : [.92, 1, 1.12, 1.12][Math.min(3, this.f)]), q = Math.max(-2.2, Math.min(2.2, this.sq[0])), two = info(this.id).two, art = two ? two[0] : this.id, kira = this.f >= 3 && !o.flat, deg = (two ? Math.round(HUE[two[1]] - HUE[two[0]] || 60) : 0) + (this.f >= 3 ? SHIFT[art] + (this.f - 3) * 47 : 0), pale = two ? `hsl(${HUE[two[1]] + (this.f > 2 ? (this.f - 2) * 47 : 0)},90%,86%)` : this.f > 3 && art === 'kumo' ? `hsl(${(this.f - 3) * 60},95%,86%)` : this.f === 3 && art === 'kumo' ? '#fff0a0' : W; c.save(); c.translate(x, y); if (kira) { const g = c.createRadialGradient(0, 0, r * .3, 0, 0, r * 1.5); g.addColorStop(0, 'rgba(255,244,170,.75)'); g.addColorStop(1, 'rgba(255,244,170,0)'); c.fillStyle = g; c.beginPath(); c.arc(0, 0, r * 1.5, 0, 7); c.fill(); }
       if (o.rot) c.rotate(o.rot); c.scale(k * (o.spin === undefined ? 1 : Math.abs(o.spin) < .05 ? .05 : o.spin), k); c.translate(0, 90); c.transform(1, 0, Math.tan(this.lean[0] * Math.PI / 180), 1, 0, 0); c.scale(1 + q * .16, 1 - q * .2); c.translate(0, -90); c.lineCap = c.lineJoin = 'round';
-      const col = v => o.flat || (deg === 0 && this.f === 3 && v === W ? '#fff0a0' : turn(v, deg)), g = { p: (v, d, a) => { if (a && o.flat) return; c.fillStyle = col(v); if (a) c.globalAlpha = a; c.fill(P2(d)); if (a) c.globalAlpha = 1; }, c: (v, X, Y, a, b = a, R = 0) => { if (o.flat && v.startsWith('rgba')) return; c.fillStyle = col(v); c.beginPath(); c.ellipse(X, Y, a, b, R, 0, 7); c.fill(); }, l: (v, w, d) => { c.strokeStyle = col(v); c.lineWidth = w; c.stroke(P2(d)); }, m: f => { f(); c.save(); c.scale(-1, 1); f(); c.restore(); }, in: (d, f) => { if (o.flat) return; c.save(); c.clip(P2(d)); f(); c.restore(); } };
-      const [ex, ey, es, cheek] = ART[this.id][Math.min(2, this.f)](g);
+      const col = v => o.flat || (v === W ? pale : turn(v, deg)), g = { p: (v, d, a) => { if (a && o.flat) return; c.fillStyle = col(v); if (a) c.globalAlpha = a; c.fill(P2(d)); if (a) c.globalAlpha = 1; }, c: (v, X, Y, a, b = a, R = 0) => { if (o.flat && v.startsWith('rgba')) return; c.fillStyle = col(v); c.beginPath(); c.ellipse(X, Y, a, b, R, 0, 7); c.fill(); }, l: (v, w, d) => { c.strokeStyle = col(v); c.lineWidth = w; c.stroke(P2(d)); }, m: f => { f(); c.save(); c.scale(-1, 1); f(); c.restore(); }, in: (d, f) => { if (o.flat) return; c.save(); c.clip(P2(d)); f(); c.restore(); } };
+      const [ex, ey, es, cheek] = ART[art][Math.min(2, this.f)](g);
       if (!o.flat) { c.translate(ex, ey - 6); const s = es * (o.eyes || 1); if (cheek) { c.fillStyle = 'rgba(226,44,104,.3)'; for (const d of [-1, 1]) { c.beginPath(); c.ellipse(d * 42 * s, 26 * s, 11 * s, 7 * s, 0, 0, 7); c.fill(); } } this.eyes(c, s, 0); }
       c.restore(); if (kira) { c.save(); c.fillStyle = '#fff8c8'; for (let i = 0; i < 4; i++) { const a = this.t * .7 + i * 1.571, w = .5 + .5 * Math.sin(this.t * 3 + i * 2), R = r * (1.02 + .1 * (i % 2)); c.save(); c.translate(x + Math.cos(a) * R, y + Math.sin(a) * R * .86); const s = r * .13 * (.4 + w); c.beginPath(); for (let j = 0; j < 8; j++) { const b = j * Math.PI / 4, Q = j % 2 ? s * .3 : s; c.lineTo(Math.cos(b) * Q, Math.sin(b) * Q); } c.fill(); c.restore(); } c.restore(); }
     }
   }
   /* もやもや：まよった問題の数だけ、小さく重なる灰色の雲 */
   function moya(c, x, y, r, t, eye) { c.save(); c.translate(x, y + Math.sin(t * 1.4) * r * .06); c.scale(r / 110, r / 110); c.fillStyle = '#b9bdd6'; c.fill(P2('M-70 74C-124 72 -122 12 -84 4C-92 -48 -34 -76 -6 -44C24 -80 90 -60 84 -8C126 4 120 72 74 74Z')); c.strokeStyle = '#8287ad'; c.lineWidth = 9; c.lineCap = 'round'; c.stroke(P2('M-50 -14C-36 -34 -8 -22 -18 -4M30 -30C50 -40 66 -18 48 -8')); eye.eyes(c, 1.15, 0); c.restore(); }
-  return { ALL, IDS, PLACE, UP, TOP, ART, cost, floor, lvOf, form, fresh, feed, heart, got, next, waiting, ahead, nearest, name, swap, fog, due, clear, keyOf, GAP, CAP, Body, moya };
+  return { RANK, info, isBase, dex, seeds, adults, pairs, born, ALL, IDS, PLACE, UP, TOP, ART, cost, floor, lvOf, form, fresh, feed, heart, got, next, waiting, ahead, nearest, name, swap, fog, due, clear, keyOf, GAP, CAP, Body, moya };
 })();
 if (typeof module !== 'undefined') module.exports = Nakama;
