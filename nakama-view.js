@@ -40,7 +40,7 @@ const Mori = (() => {
   /* 入口の札に、そこで待っている子の影と残りを出す */
   function badges() {
     document.querySelectorAll('#home [data-p]').forEach(b => { b.querySelectorAll('.nk-bd').forEach(e => e.remove()); const p = b.dataset.p, a = N.ahead(keep.mon, p, keep.days); if (a && keep.mon.own.drop) { const e = el('nk-bd', '', 'span'); e.append(chip(a.id, 0, { flat: '#5a5f8c', px: 90 }), el('', p === 'asa' ? `あと<b>${a.n}</b>回` : `<i>♥</i>あと<b>${a.n}</b>`, 'span')); b.append(e); } });
-    const z = N.nearest(keep.mon), own = Object.keys(keep.mon.own).length; $('#tomon').replaceChildren(el('', 'なかま', 'b'), el('', `${own}／${N.IDS.length}`, 'small')); if (z) $('#tomon').append(el('nk-near', [chip(z.id, keep.mon.own[z.id].f, { px: 90 }), el('', `Lv ${z.lv}で へんしん`, 'span')], 'span'));
+    const z = N.nearest(keep.mon), own = Object.keys(keep.mon.own).length; $('#tomon').replaceChildren(el('', 'なかま', 'b'), el('', `${own}／${N.IDS.length}`, 'small')); if (z) $('#tomon').append(el('nk-near', [chip(z.id, keep.mon.own[z.id].f, { px: 90 }), el('', `Lv ${z.lv}で <s>へんしん</s>`, 'span')], 'span'));
   }
   /* さそいに来た仲間。i＝何番目の誘いか */
   const guest = (i, px = 90) => { const P = keep.mon.party; return P.length ? chip(P[i % P.length], keep.mon.own[P[i % P.length]].f, { px }) : Asobi.chip('sun', { rest: 'j' }); };

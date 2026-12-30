@@ -26,6 +26,15 @@ var Michi = (() => {
   /* 日が変わった時：やった物は断りを消し、遊んだ日に残した物は断りを一つ足す */
   function turnover(old, skip) { const s = { ...skip }; if (old && old.list.some(x => x.done)) old.list.forEach(x => { s[x.id] = x.done ? 0 : Math.min(3, (s[x.id] || 0) + 1); }); return s; }
   const weak = (brain, day, E) => { const x = powers(brain, day, true, E).filter(q => q.goal === 'ju' && q.p !== 'yomu').sort((a, b) => want(b) - want(a))[0]; return choose(x, brain, day, {}); };
-  return { POWER, IDS, FAV, plan, powers, invite, turnover, weak };
+  /* つみあげ：やった問いの数だけ石がつもる（まちがえても減らない）。だん：むずかしい所に届くか、石が60こ たまるごとに のぼる */
+  const ACT = { kazu: 'maru', suji: 'hoshi', shirabe: 'byun' }, STEPS = 50, TIER = [5, 10, 15, 20];
+  const stones = (brain, p) => [...POWER[p].g, ...Object.keys(POWER[p].test || {}), ACT[p]].reduce((a, id) => a + (brain[id] ? brain[id].n : 0), 0);
+  /* 石8こで一列。いっぱいになると、下から次の色に ぬりかわる。もどらない */
+  const tower = n => { let c = 0; while (c < TIER.length - 1 && n >= TIER[c] * 8) n -= TIER[c++] * 8; return { tier: c, row: Math.min(8, Math.floor(n / TIER[c])), more: n % TIER[c] / TIER[c] }; };
+  function climb(brain, goal) { const lo = goal === 'en' ? 2 : 3, hi = goal === 'en' ? 8 : 12, ps = IDS.filter(p => POWER[p].goal === goal), part = ps.reduce((a, p) => a + POWER[p].g.reduce((s, id) => s + Math.max(0, Math.min(1, ((brain[id] ? brain[id].top || brain[id].lv : lo) - lo) / (hi - lo))), 0) / POWER[p].g.length, 0) / ps.length, all = ps.reduce((a, p) => a + stones(brain, p), 0), x = Math.min(STEPS, part * 35 + Math.min(15, all / 60) + 1e-9); return { part: x / STEPS, step: Math.floor(x), next: x >= STEPS ? 1 : x % 1, stones: all }; } /* 50だんのうち 35は むずかしさ、15は石60こごとに一つ */
+  const next = (brain, day, voice, E, goal) => powers(brain, day, voice, E).filter(x => x.open && x.goal === goal).sort((a, b) => want(b) - want(a));
+  /* きょうの じゅけん：のびどきの力を2問、ほかの力を3問 */
+  function juken(brain, day, E) { const L = next(brain, day, true, E, 'ju'), a = L.map(x => choose(x, brain, day, {})), again = L[0].g.find(id => id !== a[0]) || a[0]; return [a[0], a[1], again, a[2], a[3]]; }
+  return { ACT, STEPS, stones, tower, climb, next, choose, juken, POWER, IDS, FAV, plan, powers, invite, turnover, weak };
 })();
 if (typeof module !== 'undefined') module.exports = Michi;
