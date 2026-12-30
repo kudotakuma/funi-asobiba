@@ -14,7 +14,7 @@ class ShootView {
       if (e === 'big') { Sound.fx.big(); this.funi.face('j', 5).kick(-18); Scene.quake(.4); buzz(80); Scene.word(g.p.x * k, g.p.y * k - 90, 'でっかい！', 40, '#ffd91f'); }
       if (e === 'hit') { Sound.fx.hit(); this.funi.face('o', 1.1).kick(16); Scene.quake(.6); buzz(90); this.flash = .25; } if (e === 'over') { this.funi.rest = 'z'; this.funi.face('z'); this.fall = 0; }
       if (e === 'ask') { this.ask = a; this.askAt = 0; this.miss = null; Sound.fx.lap(); this.call = a.voice ? .35 : 0; }
-      if (e === 'round') { if (this.learn) this.learn(a); if (a === 'first') Scene.word(this.W / 2, this.H * .42, ['ぴったり！', 'さすが！', 'そのとおり！'][g.n % 3], 40, '#ffd91f'); this.askOff = 1; if (this.en && g.hitWord) Koe.say([{ t: g.hitWord }]); }
+      if (e === 'round') { if (this.learn) this.learn(a, a === 'miss' && b && !b.voice ? Drill.quiz(b, Math.random) : null); if (a === 'first') Scene.word(this.W / 2, this.H * .42, ['ぴったり！', 'さすが！', 'そのとおり！'][g.n % 3], 40, '#ffd91f'); this.askOff = 1; if (this.en && g.hitWord) Koe.say([{ t: g.hitWord }]); }
       if (e === 'late') this.miss = [`${a.label} も 合う子だったよ`, 0]; if (e === 'dull' && (this.dt = (this.dt || 0) - 1) < 0) { this.dt = 3; this.see(a).kick(4); Scene.add({ x: b.x * k, y: b.y * k, k: 'r', color: '#b9bde0', size: 9 * k, life: .16 }); }
       if (e === 'crack') { this.see(a).kick(14).face('o', .5); Scene.quake(.5); buzz(50); Sound.fx.chain(g.bosses - a.hp); }
       if (e === 'boss') { this.ask = null; this.funi.face('o', 1.2); Sound.fx.lap(); } if (e === 'yawn') { this.see(a).kick(9); if (!a.boss) { this.see(a).face('o', .5); this.miss = ['その子は ちがうみたい', 0]; } }

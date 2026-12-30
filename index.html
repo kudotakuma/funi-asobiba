@@ -6,16 +6,19 @@
   <button class="poke" aria-label="Funi"></button><div id="climb"><b>めざせ ごうかく！</b><span>レベル <em>1</em></span><i></i></div>
   <nav id="brain"><button id="today"><i class="sun"></i><span><b>きょうの あさ</b><small></small></span></button><button id="toall"><b>あたまの あそび</b><small>15こ ぜんぶ</small></button></nav>
   <nav id="cards"><button data-g="puzzle"><b>まるぽん</b></button><button data-g="shoot"><b>ほしぽん</b></button><button data-g="race"><b>びゅーん</b></button></nav>
-  <footer><button id="toeng"><svg viewBox="0 0 48 30" aria-hidden="true"><path d="M4 26L14 4l10 22M8 18h12" /><path d="M31 4v22h7q7 0 7-6 0-5-6-5.500 5-1 5-5.500 0-5-6-5z"/></svg><b>えいごの へや</b><small></small></button><button id="snd" class="ic" aria-label="おと"></button></footer>
+  <footer><button id="toeng"><svg viewBox="0 0 48 30" aria-hidden="true"><path d="M4 26L14 4l10 22M8 18h12" /><path d="M31 4v22h7q7 0 7-6 0-5-6-5.500 5-1 5-5.500 0-5-6-5z"/></svg><b>えいごの へや</b><small></small></button><button id="tomon"><b>なかま</b><small></small></button><button id="snd" class="ic" aria-label="おと"></button></footer>
+  <button id="fogb" hidden><svg viewBox="0 0 34 26" aria-hidden="true"><path d="M8 23C1 23 1 14 7 13 6 5 15 2 18 7c5-5 12-1 11 5 6 2 5 11-1 11z" fill="#b9bdd6"/><path d="M12 13v4M19 13v4" stroke="#14171a" stroke-width="3" stroke-linecap="round"/></svg><span><b>もやもや</b><small></small></span></button>
 </main>
 <section id="all" hidden><header><button class="ic back" aria-label="もどる"></button><h1>あたまの あそび</h1><button id="toadult">おうちの人へ</button></header><div id="tiles"></div></section>
 <section id="eng" hidden><header><button class="ic back" aria-label="もどる"></button><h1>えいごの へや</h1></header><div id="ein"></div></section>
 <section id="moshi" hidden></section>
 <section id="adult" hidden><header><button class="ic back" aria-label="もどる"></button><h1>おうちの人へ</h1></header><div id="note"></div></section>
+<section id="mons" hidden><header><button class="ic back" aria-label="もどる"></button><h1>なかま</h1><em id="moncount"></em></header><div id="monin"></div><div id="card" hidden></div></section>
+<section id="fest" hidden><p></p><button>やったね！</button></section>
 <section id="asobi" hidden></section>
 <canvas id="fx"></canvas>
 <button id="stop" class="ic" aria-label="とめる" hidden></button>
 <section id="menu" hidden><p id="mission" hidden></p><div class="big"><button id="again" aria-label="もういちど"><i></i><span>もういちど</span></button><button id="go" aria-label="つづける"><i></i><span>つづける</span></button><button id="out" aria-label="おうち"><i></i><span>おうち</span></button></div></section>
-<script src="funi.js"></script><script src="kotoba.js"></script><script src="drill.js"></script><script src="rules.js"></script><script src="sound.js"></script><script src="scene.js"></script><script src="puzzle.js"></script><script src="shoot.js"></script><script src="race.js"></script><script src="manabi.js"></script><script src="eigo-tane.js"></script><script src="eigo.js"></script><script src="eigo-play.js"></script><script src="koe-web.js"></script><script src="koe.js"></script><script src="asobi.js"></script><script src="eigo-asobi.js"></script><script src="moshi.js"></script><script src="main.js"></script>
+<script src="funi.js"></script><script src="nakama.js"></script><script src="kotoba.js"></script><script src="drill.js"></script><script src="rules.js"></script><script src="sound.js"></script><script src="scene.js"></script><script src="puzzle.js"></script><script src="shoot.js"></script><script src="race.js"></script><script src="manabi.js"></script><script src="eigo-tane.js"></script><script src="eigo.js"></script><script src="eigo-play.js"></script><script src="koe-web.js"></script><script src="koe.js"></script><script src="asobi.js"></script><script src="eigo-asobi.js"></script><script src="moshi.js"></script><script src="nakama-view.js"></script><script src="main.js"></script>
 <script src="pwa.js"></script>
 </body></html>

@@ -55,6 +55,8 @@ const Drill = (() => {
     ]; let q; do q = T[lv](); while (new Set(q.lanes).size < 3); return q;
   }
   const INFO = { maru: ['まるぽん', 'ちょうどの数を作る・逆算', '計算の工夫'], hoshi: ['ほしぽん', '条件に合う物だけを選ぶ', '条件整理・九九・漢字'], byun: ['びゅーん', '長さ・時こく・方位から道を選ぶ', '単位・時間・地図'] };
-  return { MARU, label, sora, yoru, michi, HOU, INFO };
+  /* ほしぽんで まよった問いを、三つから選ぶ形にして取っておく */
+  function quiz(q, r) { const d = D(r), one = !Array.isArray(q.yes), yes = one ? q.yes : d.of(q.yes), choices = d.mix([yes, ...d.mix([...new Set(q.no)].filter(x => x !== yes)).slice(0, 2)]); return { ask: one ? q.ask : `「${q.ask}」は どれ？`, choices, answer: choices.indexOf(yes), why: one ? q.ask.replace('？', yes) : `「${q.ask}」は ${yes}` }; }
+  return { MARU, label, sora, yoru, michi, quiz, HOU, INFO };
 })();
 if (typeof module !== 'undefined') module.exports = Drill;
