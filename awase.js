@@ -48,21 +48,25 @@ const Awase = (() => {
   const day = () => Asobi.day(), on = () => !!(keep.awase && keep.awase.k), playing = () => mode === 'play' || mode === 'pause' || mode === 'moshi' || mode === 'fest' || mode === 'hito';
   /* 受け取った記録を、遊んでいない時に合わせる */
   function apply(L) { ready(keep, keep.awase.dev, day(), Date.now()); let r = cp(keep); for (const o of L) r = merge(r, o); const { sound, awase, bk } = keep; Object.assign(keep, r, { sound, awase, bk }); store.put(keep); }
-  async function run(hand) {
-    if (!on() || busy || (!hand && Date.now() - lastTry < 4000)) return false; if (playing()) { wait = true; return false; } busy = true; lastTry = Date.now(); wait = null; told = 'そろえています…'; paint();
+  /* quiet＝裏での見直し。画面の言葉は変えない。相手とほぼ同時につなぐと、相手の分が後から届くので、開いている間は何度か見直す */
+  async function run(hand, quiet) {
+    if (!on() || busy || (!hand && Date.now() - lastTry < 4000)) return false; if (playing()) { wait = true; return false; } busy = true; lastTry = Date.now(); wait = null; if (!quiet) { told = 'そろえています…'; paint(); }
     try {
       const g = await send({ k: keep.awase.k, op: 'get' }); if (!g || !g.ok) throw new Error(g && g.e === 'key' ? 'key' : 'net'); const L = Object.values(g.d || {}).map(s => { try { return JSON.parse(s); } catch (e) { return null; } }).filter(valid);
-      if (playing()) { wait = true; told = ''; return false; } apply(L); const body = JSON.stringify(out(keep)), p = await send({ k: keep.awase.k, op: 'put', dev: keep.awase.dev, d: body }); if (!p || !p.ok) throw new Error(p && p.e === 'key' ? 'key' : 'net');
-      keep.awase.last = Date.now(); keep.awase.n = new Set([...Object.keys(g.d || {}), keep.awase.dev]).size; store.put(keep); told = ''; if (mode === 'home') show('home'); return true;
-    } catch (e) { told = e.message === 'key' ? 'あいことばが ちがいます' : 'いまは つながりません。記録は この端末に あります。つながった時に そろえます'; return false; } finally { busy = false; paint(); }
+      if (playing()) { wait = true; told = ''; return false; } const was = str(out(keep)); apply(L); const body = str(out(keep)); if (body !== (g.d || {})[keep.awase.dev]) { const p = await send({ k: keep.awase.k, op: 'put', dev: keep.awase.dev, d: body }); if (!p || !p.ok) throw new Error(p && p.e === 'key' ? 'key' : 'net'); }
+      keep.awase.last = Date.now(); keep.awase.n = new Set([...Object.keys(g.d || {}), keep.awase.dev]).size; store.put(keep); told = ''; if (!quiet || body !== was) fresh(); if (!quiet) look(0); return true;
+    } catch (e) { if (!quiet) told = e.message === 'key' ? 'あいことばが ちがいます' : 'いまは つながりません。記録は この端末に あります。つながった時に そろえます'; return false; } finally { busy = false; paint(); }
   }
-  function status() { if (told) return told; const a = keep.awase || {}; if (!a.last) return 'まだ つないでいません'; const d = new Date(a.last); return `さいごに そろえた時：${d.getMonth() + 1}月${d.getDate()}日 ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}（${a.n || 1}台）`; }
-  const html = () => !SAKI && !window.AWASE_TEST ? '' : `<div id="awase"><h2>FoldとiPadを そろえる</h2>${on() ? '<p>学習の記録も なかまも、開いた時と 遊び終わった時に 自動でそろいます。両方で 遊んだ分は たし合わせます。</p>' : '<p>好きな「あいことば」を決めて、両方の端末に 同じ物を 1回だけ 入れてください（ひらがなで8文字から。人に 当てられにくい言葉で）。あとは 自動でそろいます。送るのは 遊びの記録だけで、名前は 入りません。</p><input id="awk" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="あいことば">'}<button class="mini" id="awb">${on() ? 'いま そろえる' : 'つなぐ'}</button><p id="aws">${status()}</p></div>`;
+  /* 届いた数を、いま見ている画面にも出す */
+  function fresh() { if (mode === 'home') show('home'); else if (mode === 'mons' && document.querySelector('#card').hidden) Mori.paint(); }
+  const LOOK = [6, 15, 30, 60, 120]; let eye = 0; function look(i) { clearTimeout(eye); eye = setTimeout(async () => { if (!document.hidden) await run(false, true); look(i + 1); }, (LOOK[i] || 180) * 1000); }
+  function status() { if (told) return told; const a = keep.awase || {}; if (!a.last) return 'まだ つないでいません'; const d = new Date(a.last); return `さいごに そろえた時：${d.getMonth() + 1}月${d.getDate()}日 ${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}（${a.n || 1}台）　ずかん ${Nakama.dex(keep.mon)}しゅるい`; }
+  const html = () => !SAKI && !window.AWASE_TEST ? '' : `<div id="awase"><h2>FoldとiPadを そろえる</h2>${on() ? '<p>学習の記録も なかまも、開いた時と 遊び終わった時に 自動でそろいます。両方で 遊んだ分は たし合わせます。下の「ずかん」の数が 両方で同じなら、そろっています。</p>' : '<p>好きな「あいことば」を決めて、両方の端末に 同じ物を 1回だけ 入れてください（ひらがなで8文字から。人に 当てられにくい言葉で）。あとは 自動でそろいます。送るのは 遊びの記録だけで、名前は 入りません。</p><input id="awk" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="あいことば">'}<button class="mini" id="awb">${on() ? 'いま そろえる' : 'つなぐ'}</button><p id="aws">${status()}</p></div>`;
   function paint() { const e = typeof document !== 'undefined' && document.querySelector('#awase'); if (!e) return; const typed = document.querySelector('#awk'); if (typed && !on()) { document.querySelector('#aws').textContent = status(); return; } e.outerHTML = html(); }
   async function join() { const v = document.querySelector('#awk').value.normalize('NFKC').toLowerCase().replace(/[\u30a1-\u30f6]/g, c => String.fromCharCode(c.charCodeAt(0) - 96)).replace(/[\s\p{P}]/gu, ''); if (v.length < 8) { told = 'もう少し 長い ことばに してください（8文字から）'; return paint(); } const dev = [...crypto.getRandomValues(new Uint8Array(6))].map(x => x.toString(16).padStart(2, '0')).join(''); keep.awase = { k: v, dev }; const ok = await run(true); if (!ok && told.includes('ちがいます')) { delete keep.awase; } store.put(keep); paint(); }
   function start() { window.onNet = (id, t) => jobs[id] && jobs[id](t); document.addEventListener('visibilitychange', () => { if (!document.hidden) run(); }); addEventListener('online', () => run()); document.addEventListener('click', e => { if (e.target.id === 'awb') on() ? run(true) : join(); }); setTimeout(run, 300); }
   /* 頁が変わるたびに呼ばれる：遊び終わったら そろえる */
-  let old = ''; const moved = m => { const was = old; old = m; if (m === 'end' || (wait && m === 'home') || (m === 'home' && (was === 'play' || was === 'pause' || was === 'fest'))) setTimeout(run, 500); };
+  let old = ''; const moved = m => { const was = old; old = m; if (m === 'mons' && was !== 'mons') setTimeout(() => run(false, true), 50); if (m === 'end' || (wait && m === 'home') || (m === 'home' && (was === 'play' || was === 'pause' || was === 'fest'))) setTimeout(run, 500); };
   return { SAKI, counts, ready, merge, out, valid, run, html, start, moved, on };
 })();
 if (typeof module !== 'undefined') module.exports = Awase;
