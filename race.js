@@ -6,11 +6,11 @@ class RaceView {
   layout(W, H) { this.W = W; this.H = H; this.wide = W > H * 1.05; const w = Math.min(W, H * 1.05); this.f = w * (this.wide ? .5 : .55); this.hz = H * (this.wide ? .33 : .35); this.back = 6.4; this.cam = 6; }
   turn(s) { this.turnT = s; this.funi.turn[2] = 1; }
   eat() {
-    const g = this.g, X = this.W / 2, Y = this.H * .3; for (const [e, a, b] of g.ev.splice(0)) {
+    const g = this.g, X = this.W / 2, Y = this.H * .3; for (const [e, a, b, d] of g.ev.splice(0)) {
       if (e === 'count') { this.big = [String(a), 0]; Sound.fx.count(false); this.funi.kick(5); } if (e === 'go') { this.big = ['ゴー！', 0]; Sound.fx.count(true); this.turnT = 0; this.funi.kick(-14); buzz(40); }
       if (e === 'star') { Sound.fx.star(g.p.stars); this.funi.kick(-4); const [x, y] = this.me(); for (let i = 0; i < 4; i++) Scene.add({ k: 's', x: x + (i - 1.5) * 18, y: y - 20, vx: (i - 1.5) * 90, vy: -150, g: 380, color: '#ffd91f', size: 6, life: .45 }); }
       if (e === 'ask') { this.q = a; this.qAt = 0; this.ans = null; Sound.fx.lap(); if (a.voice) Koe.say([{ t: a.voice }]); }
-      if (e === 'gate') { this.q = null; this.ans = [a, 0, b]; if (this.learn) this.learn(a ? 'first' : 'miss', a ? null : { ask: b.ask, choices: b.lanes, answer: b.ok, why: b.why }); if (a) Sound.fx.chain(3); if (this.en) Koe.say([{ t: b.full || b.voice }], { rate: .9 }); }
+      if (e === 'gate') { this.q = null; this.ans = [a, 0, b]; if (this.learn) this.learn(a ? 'first' : 'miss', { ask: b.ask, choices: b.lanes, answer: b.ok, why: b.why }, b, d); if (a) Sound.fx.chain(3); if (this.en) Koe.say([{ t: b.full || b.voice }], { rate: .9 }); }
       if (e === 'boost') { Sound.fx.boost(); this.funi.face('j', 1.2).kick(-12); Scene.quake(.35); buzz(50); } if (e === 'wet') { Sound.fx.wet(); this.funi.face('o', .9).kick(12); this.spin = .8; const [x, y] = this.me(); Scene.burst(x, y + 20, '#7fd0ff', 12, 220, 9); buzz(60); }
       if (e === 'bump') { Sound.fx.bump(); this.funi.face('o', .4).kick(13); this.look.get(a).face('o', .5).kick(13); Scene.quake(.4); const [x, y] = this.me(); Scene.burst(x + (a.x > g.p.x ? 30 : -30), y, '#ffffff', 6, 160, 7); buzz(35); }
       if (e === 'pass') { Sound.fx.pass(); this.turn(.95); this.funi.face('j', 1.1).kick(-9); Scene.word(this.me()[0], this.me()[1] - 74, g.rank + 'い！', 36, '#ffd91f'); }
